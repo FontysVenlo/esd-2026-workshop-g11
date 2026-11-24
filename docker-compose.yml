@@ -9,3 +9,22 @@ services:
     volumes:
       # Creates the tables and seed data on first start
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # Our MCP server on http://localhost:8000/mcp
+  server:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # MCP Inspector UI on http://localhost:6274
+  inspector:
+    image: ghcr.io/modelcontextprotocol/inspector:2.16.0
+    # Connect to our server (inside Docker it is called "server")
+    command: ["--web", "--server-url", "http://server:8000/mcp", "--transport", "http"]
+    environment:
+      # No login token needed (only for local use)
+      DANGEROUSLY_OMIT_AUTH: "true"
+    ports:
+      - "127.0.0.1:6274:6274"
+    depends_on:
+      - server
