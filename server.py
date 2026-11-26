@@ -1,4 +1,5 @@
 import os
+from typing import Literal
 
 import psycopg
 from psycopg.rows import dict_row
@@ -38,6 +39,35 @@ def get_schedule(student_id: int) -> dict:
         ).fetchall()
 
     return {"student": student["name"], "classes": classes}
+
+
+@mcp.tool()
+def add_class(
+    student_id: int,
+    class_name: str,
+    day: Literal["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    time: str,
+) -> dict:
+    """Add a class to a student's schedule. Time is in HH:MM format, e.g. 09:00."""
+    # Changes are saved (committed) when the with block ends
+    with connect() as conn:
+        student = conn.execute(
+            "SELECT id FROM students WHERE id = %s",
+            (student_id,),
+        ).fetchone()
+        if student is None:
+            raise ValueError(f"Student {student_id} not found")
+
+        new_class = conn.execute(
+            """
+            INSERT INTO classes (student_id, class_name, day, time)
+            VALUES (%s, %s, %s, %s)
+            RETURNING id, class_name, day, to_char(time, 'HH24:MI') AS time
+            """,
+            (student_id, class_name, day, time),
+        ).fetchone()
+
+    return new_class
 
 
 if __name__ == "__main__":
