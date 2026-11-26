@@ -1,7 +1,43 @@
+import os
+
+import psycopg
+from psycopg.rows import dict_row
 from mcp.server import MCPServer
 
 # Initialize MCPServer
 mcp = MCPServer("fontys-mcp")
+
+# Database connection string, set in docker-compose.yml
+DATABASE_URL = os.environ["DATABASE_URL"]
+
+
+def connect():
+    # Rows come back as dicts, e.g. {"id": 1, "name": "Jennifer"}
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+
+
+@mcp.tool()
+def get_schedule(student_id: int) -> dict:
+    """Get the weekly class schedule of a student."""
+    with connect() as conn:
+        student = conn.execute(
+            "SELECT id, name FROM students WHERE id = %s",
+            (student_id,),
+        ).fetchone()
+        if student is None:
+            raise ValueError(f"Student {student_id} not found")
+
+        classes = conn.execute(
+            """
+            SELECT id, class_name, day, to_char(time, 'HH24:MI') AS time
+            FROM classes
+            WHERE student_id = %s
+            ORDER BY array_position(ARRAY['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], day), time
+            """,
+            (student_id,),
+        ).fetchall()
+
+    return {"student": student["name"], "classes": classes}
 
 
 if __name__ == "__main__":

@@ -13,8 +13,12 @@ services:
   # Our MCP server on http://localhost:8000/mcp
   server:
     build: .
+    environment:
+      DATABASE_URL: postgresql://workshop:workshop@db:5432/schedules
     ports:
       - "127.0.0.1:8000:8000"
+    depends_on:
+      - db
 
   # MCP Inspector UI on http://localhost:6274
   inspector:
