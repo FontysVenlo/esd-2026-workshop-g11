@@ -70,6 +70,17 @@ def add_class(
     return new_class
 
 
+@mcp.tool()
+def remove_class(student_id: int, class_id: int) -> str:
+    """Remove a class from a student's schedule."""
+    # TODO 1: Check that the class belongs to the student.
+    #         Hint: SELECT ... FROM classes WHERE id = %s AND student_id = %s
+    #         If nothing is found, raise a ValueError (see get_schedule).
+    # TODO 2: Delete the class with a DELETE query.
+    # TODO 3: Return a message saying which class was removed.
+    return "not implemented yet"
+
+
 if __name__ == "__main__":
     # Start the server on http://localhost:8000/mcp
     mcp.run(transport="streamable-http", host="0.0.0.0", port=8000)
